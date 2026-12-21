@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { cssInterop } from 'nativewind';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +18,8 @@ import { useCurrentUserDisplay } from '@hooks/useCurrentUserDisplay';
 import { AREA_OPTIONS, areaCoords, type GeoCoords } from '@constants/locations';
 import { nearestArea } from '@utils/geo';
 import { requestCurrentLocation } from '@features/location/utils/currentLocation';
+import { geocodingApi, type GeocodedSuggestion } from '@api/geocodingApi';
+import { IS_API_CONFIGURED } from '@constants/config';
 import type { AuthStackParamList } from '@navigation/types';
 
 cssInterop(View, { className: 'style' });
@@ -62,6 +64,50 @@ export function ManualLocationSearchScreen({
   const [selected, setSelected] = useState(initialArea);
   /** Set when the GPS attempt fails; the district list stays usable throughout. */
   const [locationError, setLocationError] = useState(false);
+  const [suggestions, setSuggestions] = useState<GeocodedSuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [selectedPlace, setSelectedPlace] = useState<GeocodedSuggestion | null>(null);
+  const [searchError, setSearchError] = useState(false);
+
+  useEffect(() => {
+    const text = query.trim();
+    if (!IS_API_CONFIGURED) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+    if (text.length < 3) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+    if (selectedPlace && text === selectedPlace.label) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+
+    let ignore = false;
+    setSearching(true);
+    setSearchError(false);
+    const timer = setTimeout(() => {
+      geocodingApi
+        .suggestions(text)
+        .then(rows => {
+          if (!ignore) setSuggestions(rows);
+        })
+        .catch(() => {
+          if (!ignore) setSearchError(true);
+        })
+        .finally(() => {
+          if (!ignore) setSearching(false);
+        });
+    }, 350);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [query, selectedPlace]);
 
   const goBack = useMemo(
     () => onBack ?? (() => navigation.goBack()),
@@ -75,7 +121,10 @@ export function ManualLocationSearchScreen({
     [navigation, onSelected],
   );
 
-  const onClear = useCallback(() => setQuery(''), []);
+  const onClear = useCallback(() => {
+    setSelectedPlace(null);
+    setQuery('');
+  }, []);
 
   const onUseCurrent = useCallback(async () => {
     setLocationError(false);
@@ -86,19 +135,80 @@ export function ManualLocationSearchScreen({
       return;
     }
 
-    const area = nearestArea(result.coords);
+    let named = null;
+    try {
+      if (!IS_API_CONFIGURED) throw new Error('api-not-configured');
+      named = await geocodingApi.reverse(result.coords.latitude, result.coords.longitude);
+    } catch {
+      named = null;
+    }
+    const area = named?.district || named?.city || nearestArea(result.coords);
     setSelected(area);
     setQuery(area);
     applyArea(area, result.coords);
   }, [applyArea]);
 
-  const onContinue = useCallback(() => {
+  const onContinue = useCallback(async () => {
+    if (!IS_API_CONFIGURED) {
+      applyArea(selected);
+      return;
+    }
+    if (selectedPlace) {
+      applyArea(
+        selectedPlace.district ||
+          selectedPlace.addressLine ||
+          selectedPlace.city ||
+          selectedPlace.label,
+        { latitude: selectedPlace.lat, longitude: selectedPlace.lng },
+      );
+      return;
+    }
+
+    const text = query.trim();
+    if (text) {
+      try {
+        const point = await geocodingApi.search(text);
+        if (point) {
+          applyArea(
+            point.district || point.addressLine || point.city || point.label || text,
+            { latitude: point.lat, longitude: point.lng },
+          );
+          return;
+        }
+        setSearchError(true);
+        return;
+      } catch {
+        setSearchError(true);
+        return;
+      }
+    }
     applyArea(selected);
-  }, [applyArea, selected]);
+  }, [applyArea, query, selected, selectedPlace]);
 
-  const ctaLabel = useMemo(() => strings.auth.manualContinueWith(selected), [selected]);
+  const ctaLabel = useMemo(
+    () =>
+      strings.auth.manualContinueWith(
+        selectedPlace?.district ||
+          selectedPlace?.addressLine ||
+          selectedPlace?.city ||
+          selected ||
+          query.trim(),
+      ),
+    [query, selected, selectedPlace],
+  );
 
-  const mapRegion = useMemo(() => areaCoords(selected), [selected]);
+  const mapRegion = useMemo(
+    () =>
+      selectedPlace
+        ? {
+            latitude: selectedPlace.lat,
+            longitude: selectedPlace.lng,
+            latitudeDelta: 0.04,
+            longitudeDelta: 0.04,
+          }
+        : areaCoords(selected),
+    [selected, selectedPlace],
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-surface" edges={['top', 'bottom']}>
@@ -154,7 +264,10 @@ export function ManualLocationSearchScreen({
           <Icon name="search" size={22} color={colors.primary} />
           <TextInput
             value={query}
-            onChangeText={setQuery}
+            onChangeText={value => {
+              setSelectedPlace(null);
+              setQuery(value);
+            }}
             placeholder={strings.auth.manualSearchPlaceholder}
             placeholderTextColor={colors.textTertiary}
             className="h-full flex-1 text-body-md text-text"
@@ -238,37 +351,113 @@ export function ManualLocationSearchScreen({
           accessibilityRole="radiogroup"
           accessibilityLabel={strings.auth.manualSuggested}
         >
-          {AREA_OPTIONS.map(area => {
-            const isSelected = selected === area.name;
-            return (
-              <Pressable
-                key={area.name}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isSelected }}
-                className={`flex-row items-center justify-between rounded-xl p-3 active:scale-[0.99] ${
-                  isSelected
-                    ? 'border-[1.5px] border-primary bg-surface-tint'
-                    : 'border-[1.5px] border-transparent bg-surface-canvas shadow-sm'
-                }`}
-                onPress={() => {
-                  setSelected(area.name);
-                  setQuery(area.name);
-                }}
-              >
-                <View className="min-w-0 flex-1 flex-row items-center gap-3">
-                  <View
-                    className={`h-9 w-9 items-center justify-center rounded-full ${
-                      isSelected ? 'bg-primary' : 'bg-surface-container'
-                    }`}
-                  >
-                    <Icon
-                      name="locationOn"
-                      size={18}
-                      color={isSelected ? '#FFFFFF' : (colors.secondary ?? '#4A5E88')}
-                    />
+          {searching ? (
+            <VemtapText className="py-3 text-center text-caption text-text-tertiary">
+              {strings.auth.manualSearching}
+            </VemtapText>
+          ) : suggestions.length > 0 ? (
+            suggestions.map(place => {
+              const label =
+                place.label ||
+                [place.addressLine, place.district, place.city]
+                  .filter(Boolean)
+                  .join(', ');
+              const isSelected = selectedPlace?.id === place.id;
+              return (
+                <Pressable
+                  key={place.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  className={`flex-row items-center justify-between rounded-xl p-3 active:scale-[0.99] ${
+                    isSelected
+                      ? 'border-[1.5px] border-primary bg-surface-tint'
+                      : 'border-[1.5px] border-transparent bg-surface-canvas shadow-sm'
+                  }`}
+                  onPress={() => {
+                    setSelectedPlace(place);
+                    setSelected(
+                      place.district || place.addressLine || place.city || place.label,
+                    );
+                    setQuery(place.label);
+                  }}
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-3">
+                    <View
+                      className={`h-9 w-9 items-center justify-center rounded-full ${
+                        isSelected ? 'bg-primary' : 'bg-surface-container'
+                      }`}
+                    >
+                      <Icon
+                        name="locationOn"
+                        size={18}
+                        color={isSelected ? '#FFFFFF' : (colors.secondary ?? '#4A5E88')}
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1">
+                      <VemtapText
+                        className={
+                          isSelected
+                            ? 'font-sans-semibold text-heading-sm text-primary'
+                            : 'text-button-md text-text'
+                        }
+                        numberOfLines={2}
+                      >
+                        {label}
+                      </VemtapText>
+                      {place.state ? (
+                        <VemtapText
+                          numberOfLines={1}
+                          className="text-caption text-text-secondary"
+                        >
+                          {place.state}
+                        </VemtapText>
+                      ) : null}
+                    </View>
                   </View>
-                  <View className="min-w-0 flex-1">
-                    <View className="flex-row items-center gap-2">
+                  {isSelected ? (
+                    <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+                      <Icon name="check" size={16} color="#FFFFFF" />
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })
+          ) : searchError ? (
+            <VemtapText className="py-3 text-center text-caption text-error">
+              {strings.auth.manualNoMatches}
+            </VemtapText>
+          ) : (
+            AREA_OPTIONS.map(area => {
+              const isSelected = selected === area.name && !selectedPlace;
+              return (
+                <Pressable
+                  key={area.name}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  className={`flex-row items-center justify-between rounded-xl p-3 active:scale-[0.99] ${
+                    isSelected
+                      ? 'border-[1.5px] border-primary bg-surface-tint'
+                      : 'border-[1.5px] border-transparent bg-surface-canvas shadow-sm'
+                  }`}
+                  onPress={() => {
+                    setSelectedPlace(null);
+                    setSelected(area.name);
+                    setQuery(area.name);
+                  }}
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-3">
+                    <View
+                      className={`h-9 w-9 items-center justify-center rounded-full ${
+                        isSelected ? 'bg-primary' : 'bg-surface-container'
+                      }`}
+                    >
+                      <Icon
+                        name="locationOn"
+                        size={18}
+                        color={isSelected ? '#FFFFFF' : (colors.secondary ?? '#4A5E88')}
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1">
                       <VemtapText
                         className={
                           isSelected
@@ -279,34 +468,27 @@ export function ManualLocationSearchScreen({
                       >
                         {area.name}
                       </VemtapText>
-                      {isSelected ? (
-                        <View className="rounded bg-primary px-1 py-0.5">
-                          <VemtapText className="font-sans-medium text-caption text-white">
-                            {strings.auth.manualSelected}
-                          </VemtapText>
-                        </View>
-                      ) : null}
+                      <VemtapText
+                        numberOfLines={1}
+                        className="text-caption text-text-secondary"
+                      >
+                        {strings.auth.manualAreaSub}
+                      </VemtapText>
                     </View>
-                    <VemtapText
-                      numberOfLines={1}
-                      className="text-caption text-text-secondary"
-                    >
-                      {strings.auth.manualAreaSub}
+                  </View>
+                  {isSelected ? (
+                    <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+                      <Icon name="check" size={16} color="#FFFFFF" />
+                    </View>
+                  ) : (
+                    <VemtapText className="text-caption text-text-tertiary">
+                      {area.distance}
                     </VemtapText>
-                  </View>
-                </View>
-                {isSelected ? (
-                  <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
-                    <Icon name="check" size={16} color="#FFFFFF" />
-                  </View>
-                ) : (
-                  <VemtapText className="text-caption text-text-tertiary">
-                    {area.distance}
-                  </VemtapText>
-                )}
-              </Pressable>
-            );
-          })}
+                  )}
+                </Pressable>
+              );
+            })
+          )}
         </View>
 
         {/* Insight */}

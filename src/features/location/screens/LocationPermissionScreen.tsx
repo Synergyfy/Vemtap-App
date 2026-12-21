@@ -19,6 +19,8 @@ import { strings } from '@constants/strings';
 import { concentricCircle } from '@utils/radarLayout';
 import { nearestArea } from '@utils/geo';
 import { requestCurrentLocation } from '@features/location/utils/currentLocation';
+import { geocodingApi } from '@api/geocodingApi';
+import { IS_API_CONFIGURED } from '@constants/config';
 import type { AuthStackParamList } from '@navigation/types';
 
 cssInterop(View, { className: 'style' });
@@ -141,7 +143,14 @@ export function LocationPermissionScreen() {
 
     // The district is chosen from the real position; the coordinates travel on
     // the route so the confirmation screen is the one place that persists them.
-    const area = nearestArea(result.coords);
+    let named = null;
+    try {
+      if (!IS_API_CONFIGURED) throw new Error('api-not-configured');
+      named = await geocodingApi.reverse(result.coords.latitude, result.coords.longitude);
+    } catch {
+      named = null;
+    }
+    const area = named?.district || named?.city || nearestArea(result.coords);
     setLocState('set');
     timer.current = setTimeout(() => {
       navigation.navigate('LocationConfirmation', { area, coords: result.coords });

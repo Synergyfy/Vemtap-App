@@ -99,7 +99,7 @@ export function useConsumerTargeting({
     [setTargeting],
   );
 
-  const locationLabel = `${AREA_PILL_LABELS[area]}, Abuja`;
+  const locationLabel = `${AREA_PILL_LABELS[area] ?? area}${area === 'Apo' || area === 'Wuse 2' || area === 'Maitama' || area === 'Garki' || area === 'Jabi' ? ', Abuja' : ''}`;
   const radiusLabel = strings.homeLocation.withinKm(radiusKm);
 
   const controlsProps = useMemo<LocationTargetingControlsProps>(

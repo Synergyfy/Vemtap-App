@@ -13,12 +13,7 @@ import { colors } from '@theme/colors';
 import { navbarBottomShadow } from '@theme/shadows';
 import { strings } from '@constants/strings';
 import { useCurrentUserDisplay } from '@hooks/useCurrentUserDisplay';
-import {
-  AREA_NAMES,
-  DEFAULT_AREA,
-  areaCoords,
-  type AreaName,
-} from '@constants/locations';
+import { DEFAULT_AREA, areaCoords, type AreaName } from '@constants/locations';
 import { useLocationStore } from '@store/locationStore';
 import { concentricCircle, concentricBox } from '@utils/radarLayout';
 import type { AuthStackParamList } from '@navigation/types';
@@ -73,7 +68,18 @@ export function LocationConfirmationScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const area = params.area ?? DEFAULT_AREA;
-  const mapRegion = useMemo(() => areaCoords(area), [area]);
+  const mapRegion = useMemo(
+    () =>
+      params.coords
+        ? {
+            latitude: params.coords.latitude,
+            longitude: params.coords.longitude,
+            latitudeDelta: 0.04,
+            longitudeDelta: 0.04,
+          }
+        : areaCoords(area),
+    [area, params.coords],
+  );
 
   /**
    * The signup flow's single write point for targeting. Districts arrive by two
@@ -86,8 +92,8 @@ export function LocationConfirmationScreen() {
   const setArea = useLocationStore(state => state.setArea);
   const setCoords = useLocationStore(state => state.setCoords);
   const confirmTargeting = useCallback(() => {
-    const known = (AREA_NAMES as readonly string[]).includes(area);
-    const areaName = (known ? area : DEFAULT_AREA) as AreaName;
+    const areaName = area.trim() as AreaName;
+    if (!areaName) return;
     if (params.coords) setCoords(params.coords, areaName);
     else setArea(areaName);
   }, [area, params.coords, setArea, setCoords]);
@@ -165,7 +171,8 @@ export function LocationConfirmationScreen() {
             </View>
             <View className="min-w-0 flex-1">
               <VemtapText variant="headingMd" numberOfLines={1}>
-                {area}, Abuja
+                {area}
+                {params.coords ? '' : ', Abuja'}
               </VemtapText>
               <VemtapText tone="secondary" numberOfLines={1}>
                 {strings.auth.confirmRegion}

@@ -64,6 +64,17 @@ describe('locationStore coordinates', () => {
     const state = useLocationStore.getState();
     expect(state.coords).toEqual(COORDS);
     expect(state.area).toBe('Jabi');
-    expect(state.radiusKm).toBe(3);
+  });
+
+  test('stores arbitrary provider-backed locations outside the sample Abuja areas', () => {
+    useLocationStore
+      .getState()
+      .setCoords({ latitude: 6.4281, longitude: 3.4219 }, 'Lekki Phase 1');
+
+    expect(useLocationStore.getState()).toMatchObject({
+      area: 'Lekki Phase 1',
+      coords: { latitude: 6.4281, longitude: 3.4219 },
+      radiusKm: 5,
+    });
   });
 });

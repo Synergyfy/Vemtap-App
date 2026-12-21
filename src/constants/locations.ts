@@ -1,5 +1,5 @@
 /** Fictional Abuja area centers for location screens (design uses Apo District). */
-export type AreaName = 'Apo' | 'Wuse 2' | 'Maitama' | 'Garki' | 'Jabi';
+export type AreaName = string;
 
 export type AreaCoord = {
   latitude: number;

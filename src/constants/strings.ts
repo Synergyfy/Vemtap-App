@@ -234,6 +234,8 @@ export const strings = {
     manualUseCurrent: 'Use Current Location',
     manualUseCurrentSub: 'GPS accurate • Instant local calibration',
     manualSuggested: 'Suggested Areas',
+    manualSearching: 'Searching locations...',
+    manualNoMatches: 'No exact location match yet. Try a nearby landmark or area.',
     manualRegion: 'Abuja Urban Core',
     manualSelected: 'Selected',
     manualAreaSub: 'Abuja, Federal Capital Territory',
