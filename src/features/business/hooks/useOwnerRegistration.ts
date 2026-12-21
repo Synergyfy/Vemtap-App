@@ -7,6 +7,7 @@ import {
   type OwnerRegistration,
 } from '@api/ownerAuthApi';
 import type { Session } from '@api/authApi';
+import { claimRegistrationReferral } from '@features/auth/referralCapture';
 import { setTokenPair } from '@utils/secureStorage';
 import { useAuthStore } from '@store/authStore';
 import { logger } from '@utils/logger';
@@ -51,12 +52,13 @@ export function useRegisterOwner() {
       await setTokenPair({ accessToken: session.access_token });
       return session;
     },
-    onSuccess: session => {
+    onSuccess: async (session, variables) => {
       beginOnboarding(session);
       queryClient.invalidateQueries();
       logger.info('auth', 'Owner registration complete', {
         user: session.user.uniqueCode,
       });
+      await claimRegistrationReferral(variables.referralCode);
     },
   });
 }

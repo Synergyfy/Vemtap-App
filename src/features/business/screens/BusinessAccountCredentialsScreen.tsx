@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cssInterop } from 'nativewind';
@@ -6,6 +6,13 @@ import { RegistrationHeader } from '@components/auth/RegistrationHeader';
 import { Icon } from '@components/ui/Icon';
 import { VemtapText } from '@components/ui/Text';
 import { colors } from '@theme/colors';
+import { strings } from '@constants/strings';
+import { referralsApi } from '@api/referralsApi';
+import {
+  getPendingReferralCode,
+  normalizeReferralCode,
+  setPendingReferralCode,
+} from '@features/auth/referralCapture';
 import { businessProfileCopy as copy } from '@features/business/businessCopy';
 import {
   FieldInput,
@@ -30,12 +37,14 @@ export type BusinessAccountMode = 'create' | 'confirm';
 export interface BusinessAccountCredentialsValue {
   email: string;
   password: string;
+  referralCode?: string;
 }
 
 export interface BusinessAccountCredentialsScreenProps {
   /** `create` collects email + password; `confirm` only re-asks the password. */
   mode?: BusinessAccountMode;
   initialEmail?: string;
+  initialReferralCode?: string;
   onBack?: () => void;
   onContinue?: (value: BusinessAccountCredentialsValue) => void;
   loading?: boolean;
@@ -70,6 +79,7 @@ const getPasswordRules = (password: string) => ({
 export function BusinessAccountCredentialsScreen({
   mode = 'create',
   initialEmail = '',
+  initialReferralCode = '',
   onBack,
   onContinue,
   loading = false,
@@ -81,10 +91,29 @@ export function BusinessAccountCredentialsScreen({
   const stepCopy = isConfirm ? copy.accountSetup.confirm : copy.accountSetup.create;
 
   const [email, setEmail] = useState(initialEmail);
+  const [referralCode, setReferralCode] = useState(
+    normalizeReferralCode(initialReferralCode),
+  );
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const fromRoute = normalizeReferralCode(initialReferralCode);
+    if (fromRoute) {
+      setReferralCode(fromRoute);
+      setPendingReferralCode(fromRoute).catch(() => undefined);
+      return;
+    }
+    getPendingReferralCode().then(code => {
+      if (mounted && code) setReferralCode(code);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [initialReferralCode]);
 
   const rules = useMemo(() => getPasswordRules(password), [password]);
   const passwordStrong = Object.values(rules).every(Boolean);
@@ -115,7 +144,32 @@ export function BusinessAccountCredentialsScreen({
       }
     }
 
-    onContinue?.({ email: email.trim(), password });
+    const finish = (verifiedCode: string) => {
+      onContinue?.({
+        email: email.trim(),
+        password,
+        ...(verifiedCode ? { referralCode: verifiedCode } : {}),
+      });
+    };
+    const enteredCode = normalizeReferralCode(referralCode);
+    if (isConfirm || !enteredCode) {
+      finish(enteredCode);
+      return;
+    }
+
+    referralsApi
+      .lookup(enteredCode)
+      .then(referrer => {
+        if (!referrer.code) {
+          setLocalError(strings.auth.referralCodeInvalid);
+          return;
+        }
+        const verifiedCode = normalizeReferralCode(referrer.code) || enteredCode;
+        setReferralCode(verifiedCode);
+        setPendingReferralCode(verifiedCode).catch(() => undefined);
+        finish(verifiedCode);
+      })
+      .catch(() => setLocalError(strings.auth.referralCodeInvalid));
   }, [
     confirmPassword,
     email,
@@ -124,6 +178,7 @@ export function BusinessAccountCredentialsScreen({
     password,
     passwordlessAccount,
     passwordStrong,
+    referralCode,
   ]);
 
   const displayedError = localError ?? error ?? null;
@@ -192,6 +247,24 @@ export function BusinessAccountCredentialsScreen({
             <InfoHint text={copy.accountSetup.create.emailHint} icon="verifiedUser" />
           </SetupSectionCard>
         )}
+
+        {!isConfirm ? (
+          <SetupSectionCard className="gap-2">
+            <VemtapText variant="labelMd" className="font-sans-medium text-text">
+              {strings.auth.referralCodeLabel}
+            </VemtapText>
+            <FieldInput
+              value={referralCode}
+              onChangeText={value => setReferralCode(normalizeReferralCode(value))}
+              placeholder={strings.auth.referralCodePlaceholder}
+              label={strings.auth.referralCodeLabel}
+              accessibilityLabel={strings.auth.referralCodeLabel}
+              autoCapitalize="characters"
+              leadingIcon="groupAdd"
+            />
+            <InfoHint text={strings.auth.referralCodeHint} icon="groupAdd" />
+          </SetupSectionCard>
+        ) : null}
 
         {isConfirm && passwordlessAccount ? (
           <SetupSectionCard className="gap-2">

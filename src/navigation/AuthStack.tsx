@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { WelcomeScreen } from '@features/auth/screens/WelcomeScreen';
 import { StartVemtapScreen } from '@features/auth/screens/StartVemtapScreen';
 import { SignInScreen } from '@features/auth/screens/SignInScreen';
+import { TwoFactorChallengeScreen } from '@features/auth/screens/TwoFactorChallengeScreen';
 import { RegisterScreen } from '@features/auth/screens/RegisterScreen';
 import { OtpVerificationScreen } from '@features/auth/screens/OtpVerificationScreen';
 import { ProfileSetupScreen } from '@features/auth/screens/ProfileSetupScreen';
@@ -25,6 +26,7 @@ export function AuthStack() {
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="StartVemtap" component={StartVemtapScreen} />
       <Stack.Screen name="SignIn" component={SignInScreen} />
+      <Stack.Screen name="TwoFactorChallenge" component={TwoFactorChallengeScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
       <Stack.Screen name="VerifyEmail" component={OtpVerificationScreen} />
       <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />

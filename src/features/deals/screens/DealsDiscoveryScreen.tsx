@@ -46,6 +46,7 @@ export interface DealsDiscoveryScreenProps {
   onOpenLocationSelect?: () => void;
   onUseCurrentLocation?: () => void;
   onOpenNotifications?: () => void;
+  onOpenScan?: () => void;
   onOpenAccount?: () => void;
 }
 
@@ -123,6 +124,7 @@ export function DealsDiscoveryScreen({
   onOpenLocationSelect,
   onUseCurrentLocation,
   onOpenNotifications,
+  onOpenScan,
   onOpenAccount,
 }: DealsDiscoveryScreenProps) {
   const [viewMode, setViewMode] = useState<DealsViewMode>('grid');
@@ -155,6 +157,7 @@ export function DealsDiscoveryScreen({
     title: isFeaturedTitle(variant),
     onOpenLocationSelect: onOpenLocationSelect ?? (() => undefined),
     onUseCurrentLocation,
+    onPressScan: onOpenScan,
     onPressNotifications: onOpenNotifications,
     onPressAvatar: onOpenAccount,
   });

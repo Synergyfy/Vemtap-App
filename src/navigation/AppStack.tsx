@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { Linking } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { TabNavigator } from '@navigation/TabNavigator';
 import { ProfileScreen } from '@features/profile/screens/ProfileScreen';
@@ -20,6 +21,8 @@ import { ServiceDetailScreen } from '@features/booking/screens/ServiceDetailScre
 import { ScheduleAppointmentScreen } from '@features/booking/screens/ScheduleAppointmentScreen';
 import { BookingCheckoutScreen } from '@features/booking/screens/BookingCheckoutScreen';
 import { BookingConfirmedScreen } from '@features/booking/screens/BookingConfirmedScreen';
+import { ScanScreen } from '@features/scan/screens/ScanScreen';
+import type { ParsedVemtapQr } from '@features/scan/utils/qrLinkParser';
 import type { AppStackParamList } from '@navigation/types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -51,6 +54,57 @@ function LocationSelectScreen({
   );
 }
 
+function ScanQrRoute({
+  navigation,
+}: NativeStackScreenProps<AppStackParamList, 'ScanQr'>) {
+  const onResolved = useCallback(
+    (target: Exclude<ParsedVemtapQr, { kind: 'unsupported' }>) => {
+      switch (target.kind) {
+        case 'deal':
+          navigation.replace('DealDetail', { dealId: target.dealId });
+          break;
+        case 'product':
+          navigation.replace('ProductDetail', { productId: target.productId });
+          break;
+        case 'branchProducts':
+          navigation.replace('BusinessProducts', { branchId: target.branchId });
+          break;
+        case 'business':
+          navigation.navigate('Tabs', {
+            screen: 'Discover',
+            params: { screen: 'BusinessProfile', params: { code: target.code } },
+          });
+          break;
+        case 'voucher':
+          navigation.navigate('Tabs', {
+            screen: 'Account',
+            params: {
+              screen: 'PersonalHub',
+              params: {
+                screen: 'PersonalClaimedDealPass',
+                params: { claimId: target.claimIdOrCode },
+              },
+            },
+          });
+          break;
+        case 'referral':
+          navigation.goBack();
+          break;
+        case 'externalVemtap':
+          Linking.openURL(target.url).catch(() => undefined);
+          navigation.goBack();
+          break;
+        case 'giftReject':
+          navigation.goBack();
+          break;
+      }
+    },
+    [navigation],
+  );
+
+  return <ScanScreen onBack={navigation.goBack} onResolved={onResolved} />;
+}
+
 export function AppStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -63,6 +117,7 @@ export function AppStack() {
       {/* Shared by the Home and Deals navbars — one registration, both tabs. */}
       <Stack.Screen name="LocationSelect" component={LocationSelectScreen} />
       <Stack.Screen name="DealFilters" component={DealFiltersScreen} />
+      <Stack.Screen name="ScanQr" component={ScanQrRoute} />
       <Stack.Screen name="DealDetail" component={DealDetailScreen} />
       <Stack.Screen name="DealTermsConditions" component={DealTermsConditionsScreen} />
       <Stack.Screen name="HowToClaim" component={HowToClaimScreen} />

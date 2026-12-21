@@ -15,6 +15,7 @@ import { TextField } from '@components/forms/TextField';
 import { CheckboxField } from '@components/forms/CheckboxField';
 import { colors } from '@theme/colors';
 import { strings } from '@constants/strings';
+import { TwoFactorChallengeError } from '@api/authApi';
 import { useLogin } from '@features/auth/hooks/useLogin';
 import type { AuthStackParamList, RootStackParamList } from '@navigation/types';
 
@@ -55,12 +56,25 @@ export function SignInScreen() {
 
   const onSubmit = useCallback(
     (values: SignInFormInput) => {
-      login.mutate({
-        identifier: values.identifier,
-        password: values.credential,
-      });
+      login.mutate(
+        {
+          identifier: values.identifier,
+          password: values.credential,
+        },
+        {
+          onError: error => {
+            if (error instanceof TwoFactorChallengeError) {
+              navigation.navigate('TwoFactorChallenge', {
+                challengeToken: error.challengeToken,
+                email: error.email ?? values.identifier,
+                expiresAt: error.expiresAt ?? undefined,
+              });
+            }
+          },
+        },
+      );
     },
-    [login],
+    [login, navigation],
   );
 
   return (
@@ -162,7 +176,7 @@ export function SignInScreen() {
             containerClassName="mt-0.5"
           />
 
-          {login.isError ? (
+          {login.isError && !(login.error instanceof TwoFactorChallengeError) ? (
             <VemtapText tone="error" accessibilityRole="alert">
               {(login.error as Error).message || strings.auth.invalidCredentials}
             </VemtapText>

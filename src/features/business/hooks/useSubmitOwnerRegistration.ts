@@ -44,7 +44,11 @@ export interface RegistrationReadiness {
 }
 
 export interface SubmitOwnerRegistration {
-  register: (input: { email: string; password: string }) => Promise<Session>;
+  register: (input: {
+    email: string;
+    password: string;
+    referralCode?: string;
+  }) => Promise<Session>;
   isPending: boolean;
   error: Error | null;
   /** True when the API refused because the email's OTP is not verified. */
@@ -88,7 +92,15 @@ export function useSubmitOwnerRegistration(
   );
 
   const register = useCallback(
-    async ({ email, password }: { email: string; password: string }) => {
+    async ({
+      email,
+      password,
+      referralCode,
+    }: {
+      email: string;
+      password: string;
+      referralCode?: string;
+    }) => {
       // Resolve the category first: `register/owner` needs a real taxonomy id, so
       // an unresolvable category has to fail here rather than as an opaque 400.
       const mapped = mapDraftToOwnerRegistration(draft, categories);
@@ -97,6 +109,7 @@ export function useSubmitOwnerRegistration(
         email,
         password,
         ...pruneRegistrationPayload(mapped.payload),
+        ...(referralCode?.trim() ? { referralCode: referralCode.trim() } : {}),
       };
 
       const session = await registerMutation.mutateAsync(payload);

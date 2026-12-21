@@ -97,6 +97,18 @@ export const hubMarketingRows: readonly HubLinkRow[] = [
 
 export const hubQrRows: readonly HubLinkRow[] = [
   {
+    id: 'store-ordering',
+    title: 'Store Front',
+    body: 'Pickup orders, store QR codes and ordering settings',
+    icon: 'storefront',
+  },
+  {
+    id: 'clusters',
+    title: 'Business Clusters',
+    body: 'Join nearby business communities and manage your cluster',
+    icon: 'group',
+  },
+  {
     id: 'master-qr',
     title: 'Business Master QR',
     body: 'Primary profile card & instant follow code',

@@ -30,6 +30,8 @@ export type PersonalHubParamList = {
   PersonalMore: undefined;
   PersonalActivity: undefined;
   PersonalRewards: undefined;
+  PersonalReferrals: undefined;
+  PersonalAddresses: undefined;
   PersonalSavings: undefined;
   PersonalSaved: undefined;
   PersonalNotifications: undefined;
@@ -106,6 +108,7 @@ export type BusinessStackParamList = {
   ProductPricing: undefined;
   ProductAvailability: undefined;
   ProductReview: undefined;
+  ProductImport: undefined;
   CentralCatalogue: { layout?: 'directory' | 'businessHub' } | undefined;
   /** `central_products_services_catalogue_2` — the business-hub treatment. */
   BusinessHubCatalogue: { layout?: 'businessHub' } | undefined;
@@ -141,6 +144,7 @@ export type BusinessStackParamList = {
   BusinessConversation: { threadId: string } | undefined;
   BusinessNotifications: undefined;
   BusinessSubscriptionBilling: undefined;
+  EnterpriseEnquiry: undefined;
   BusinessVerificationTrust: undefined;
   BusinessSupportHelp: undefined;
   BusinessSettings: undefined;
@@ -197,7 +201,9 @@ export type BusinessStackParamList = {
   /** QR & storefront discovery surfaces (More hub → QR & Storefront Discovery). */
   BusinessQr: undefined;
   LocationQr: undefined;
+  VoucherRedeem: { claimId?: string } | undefined;
   BusinessDiscoveryFeed: undefined;
+  StoreOrdering: undefined;
   /** Business Network surfaces (More hub → Business Network). */
   BusinessNetworkIntroHub: undefined;
   MyBusinessNetwork: undefined;
@@ -206,6 +212,7 @@ export type BusinessStackParamList = {
   MyReferrals: undefined;
   ReferralDetail: { referralId?: string } | undefined;
   BusinessNetworkDashboard: undefined;
+  BusinessClusters: undefined;
   /** `business_more_hub_3` — the operations-dense More hub variant. */
   BusinessMoreHubOperations: undefined;
   /** `pos_home_offline_mode_active` — POS home with the local till offline. */
@@ -271,7 +278,7 @@ export type BusinessSetupStackParamList = {
    * means the owner arrived from the wizard's entry gate, so success resets
    * to BusinessIntroduction instead of continuing to BusinessLocation.
    */
-  BusinessAccountCredentials: { fromGate?: boolean } | undefined;
+  BusinessAccountCredentials: { fromGate?: boolean; ref?: string } | undefined;
   BusinessAccountOtp: { fromGate?: boolean } | undefined;
   BusinessAccountResetPin: { fromGate?: boolean } | undefined;
   BusinessLocation: undefined;
@@ -340,9 +347,14 @@ export type AuthStackParamList = {
   Welcome: undefined;
   StartVemtap: undefined;
   SignIn: undefined;
-  Register: undefined;
-  VerifyEmail: { email: string };
-  ProfileSetup: { email: string; code: string };
+  TwoFactorChallenge: {
+    challengeToken: string;
+    email?: string;
+    expiresAt?: string;
+  };
+  Register: { ref?: string } | undefined;
+  VerifyEmail: { email: string; referralCode?: string };
+  ProfileSetup: { email: string; code: string; referralCode?: string };
   ForgotPin: undefined;
   LocationPermission: undefined;
   ManualLocationSearch: undefined;
@@ -430,6 +442,7 @@ export type AppStackParamList = {
     };
   };
   DealFilters: undefined;
+  ScanQr: undefined;
   /**
    * A catalogue product, by uuid. `branchId` prices it for that branch; the two
    * names are display context from the list that opened it, since the item

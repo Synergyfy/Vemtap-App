@@ -42,6 +42,7 @@ import {
 import { BusinessHubCentralManagementScreen } from '@features/business/screens/BusinessHubCentralManagementScreen';
 import { BusinessMoreHubScreen } from '@features/business/screens/BusinessMoreHubScreen';
 import { BusinessManagementHubScreen } from '@features/business/screens/BusinessManagementHubScreen';
+import { BusinessClustersScreen } from '@features/business/screens/BusinessClustersScreen';
 import { BusinessProfilePreviewScreen } from '@features/business/screens/BusinessProfilePreviewScreen';
 import { AddProductPricingVariantsScreen } from '@features/business/screens/AddProductPricingVariantsScreen';
 import { AddProductBranchAvailabilityScreen } from '@features/business/screens/AddProductBranchAvailabilityScreen';
@@ -58,6 +59,7 @@ import { CreateDealStep2LimitsGiftingRulesScreen } from '@features/business/scre
 import { CreateDealStep3ParticipatingBranchesScheduleScreen } from '@features/business/screens/CreateDealStep3ParticipatingBranchesScheduleScreen';
 import { CreateDealStep4ReviewLaunchScreen } from '@features/business/screens/CreateDealStep4ReviewLaunchScreen';
 import { CentralCatalogueScreen } from '@features/business/screens/CentralCatalogueScreen';
+import { ProductImportScreen } from '@features/business/screens/ProductImportScreen';
 import { ServicesCategoriesManagementScreen } from '@features/business/screens/ServicesCategoriesManagementScreen';
 import { AddProductBasicsMediaScreen } from '@features/business/screens/AddProductBasicsMediaScreen';
 import {
@@ -72,6 +74,8 @@ import { InviteStaffPermissionsScreen } from '@features/business/screens/InviteS
 import { BusinessReviewsReputationScreen } from '@features/business/screens/BusinessReviewsReputationScreen';
 import { BusinessNotificationsCenterScreen } from '@features/business/screens/BusinessNotificationsCenterScreen';
 import { BusinessSubscriptionBillingScreen } from '@features/business/screens/BusinessSubscriptionBillingScreen';
+import { EnterpriseEnquiryScreen } from '@features/business/screens/EnterpriseEnquiryScreen';
+import { StoreOrderingScreen } from '@features/business/screens/StoreOrderingScreen';
 import { BusinessVerificationTrustScreen } from '@features/business/screens/BusinessVerificationTrustScreen';
 import { BusinessSupportHelpScreen } from '@features/business/screens/BusinessSupportHelpScreen';
 import { BusinessSettingsScreen } from '@features/business/screens/BusinessSettingsScreen';
@@ -274,6 +278,7 @@ import { useSwitchPreview } from '@features/accountHub/hooks/useActivity';
 import { claimPassParams } from '@navigation/claimPassLink';
 import type { MoreRowStatus } from '@features/business/screens/BusinessMoreHubScreen';
 import { useVerificationStatus } from '@features/business/hooks/useVerification';
+import { VoucherRedeemScreen } from '@features/business/screens/VoucherRedeemScreen';
 import {
   BoostBudgetScheduleRoute,
   BoostEngineRoute,
@@ -361,7 +366,7 @@ import {
   type ServiceFlowNavigation,
 } from './serviceFlowRoutes';
 import { useBusinessNavigation } from './useBusinessNavigation';
-import type { BusinessTabParamList } from './types';
+import type { BusinessStackParamList, BusinessTabParamList } from './types';
 
 /**
  * The business app lives inside AppStack, so tab routes need the AppStack prop and
@@ -1509,6 +1514,7 @@ function CentralCatalogueRoute() {
         onSearch={() => undefined}
         onChangeScope={setScope}
         onAddProduct={() => navigation.navigate('AddProductBasicsMedia')}
+        onImportProducts={() => navigation.navigate('ProductImport')}
         onAddService={() => navigation.navigate('ServicesCategories')}
         onEditItem={itemId => {
           const item = items.find(candidate => candidate.id === itemId);
@@ -2424,6 +2430,7 @@ function BusinessHubCatalogueRoute() {
       onSearch={() => undefined}
       onChangeScope={() => navigation.navigate('LocationsBranches')}
       onAddProduct={() => navigation.navigate('AddProductBasicsMedia')}
+      onImportProducts={() => navigation.navigate('ProductImport')}
       onAddService={() => navigation.navigate('ServicesCategories')}
       onEditItem={() => undefined}
       onToggleStock={() => undefined}
@@ -2730,6 +2737,7 @@ function BusinessSubscriptionBillingRoute() {
       onManagePlan={openPlanScreen}
       onCancelTier={confirmCancel}
       onBrowseAddOns={openAddOns}
+      onEnterpriseEnquiry={() => navigation.navigate('EnterpriseEnquiry')}
     />
   );
 }
@@ -3147,8 +3155,14 @@ function BusinessMoreHubOperationsRoute() {
       case 'location-qr':
         navigation.navigate('BusinessMore', { screen: 'LocationQr' });
         break;
+      case 'clusters':
+        navigation.navigate('BusinessMore', { screen: 'BusinessClusters' });
+        break;
       case 'discovery':
         navigation.navigate('BusinessMore', { screen: 'BusinessDiscoveryFeed' });
+        break;
+      case 'store-ordering':
+        navigation.navigate('BusinessMore', { screen: 'StoreOrdering' });
         break;
       case 'notifications':
         navigation.navigate('BusinessMore', { screen: 'BusinessNotifications' });
@@ -3194,6 +3208,18 @@ function BusinessMoreHubOperationsRoute() {
       onOpenRow={goToRow}
       onSwitchToCustomer={() => navigation.navigate('SwitchToCustomer')}
       onSignOut={signOut}
+    />
+  );
+}
+
+function BusinessClustersRoute() {
+  const navigation = useBusinessNavigation();
+  return (
+    <BusinessClustersScreen
+      onBack={navigation.goBack}
+      onOpenLocations={() =>
+        navigation.navigate('BusinessHub', { screen: 'LocationsBranches' })
+      }
     />
   );
 }
@@ -3284,6 +3310,12 @@ function BusinessMoreRoute() {
           case 'master-qr':
             navigation.navigate('BusinessQr');
             break;
+          case 'redeem-voucher':
+            navigation.navigate('VoucherRedeem');
+            break;
+          case 'store-ordering':
+            navigation.navigate('StoreOrdering');
+            break;
           case 'network':
             navigation.navigate('BusinessNetworkIntroHub');
             break;
@@ -3311,6 +3343,18 @@ function BusinessMoreRoute() {
       }}
       onSwitchToCustomer={() => navigation.navigate('SwitchToCustomer')}
       onSignOut={signOut}
+    />
+  );
+}
+
+function VoucherRedeemRoute() {
+  const navigation = useBusinessNavigation();
+  const route = useRoute<RouteProp<BusinessStackParamList, 'VoucherRedeem'>>();
+  return (
+    <VoucherRedeemScreen
+      initialClaimId={route.params?.claimId}
+      onBack={navigation.goBack}
+      onDone={() => navigation.navigate('BusinessOverview')}
     />
   );
 }
@@ -3512,6 +3556,7 @@ function BusinessHubTabNavigator() {
       <HubStack.Screen name="ProductAvailability" component={ProductAvailabilityRoute} />
       <HubStack.Screen name="ProductReview" component={ProductReviewRoute} />
       <HubStack.Screen name="CentralCatalogue" component={CentralCatalogueRoute} />
+      <HubStack.Screen name="ProductImport" component={ProductImportScreen} />
       <HubStack.Screen name="ServicesCategories" component={ServicesCategoriesRoute} />
       <HubStack.Screen
         name="AddProductBasicsMedia"
@@ -3573,6 +3618,7 @@ function BusinessMoreTabNavigator() {
         name="BusinessSubscriptionBilling"
         component={BusinessSubscriptionBillingRoute}
       />
+      <MoreStack.Screen name="EnterpriseEnquiry" component={EnterpriseEnquiryScreen} />
       <MoreStack.Screen
         name="BusinessVerificationTrust"
         component={BusinessVerificationTrustRoute}
@@ -3633,6 +3679,8 @@ function BusinessMoreTabNavigator() {
       />
       <MoreStack.Screen name="BusinessQr" component={BusinessQrRoute} />
       <MoreStack.Screen name="LocationQr" component={LocationQrRoute} />
+      <MoreStack.Screen name="StoreOrdering" component={StoreOrderingScreen} />
+      <MoreStack.Screen name="VoucherRedeem" component={VoucherRedeemRoute} />
       <MoreStack.Screen
         name="BusinessDiscoveryFeed"
         component={BusinessDiscoveryFeedRoute}
@@ -3654,6 +3702,7 @@ function BusinessMoreTabNavigator() {
         name="BusinessMoreHubOperations"
         component={BusinessMoreHubOperationsRoute}
       />
+      <MoreStack.Screen name="BusinessClusters" component={BusinessClustersRoute} />
     </MoreStack.Navigator>
   );
 }

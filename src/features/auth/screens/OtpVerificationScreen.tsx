@@ -32,6 +32,7 @@ type Rt = RouteProp<AuthStackParamList, 'VerifyEmail'>;
 export function OtpVerificationScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
+  const { referralCode } = params;
   const requestOtp = useRequestSignupOtp();
   const [code, setCode] = useState('');
   const OTP_LENGTH = 6;
@@ -183,7 +184,11 @@ export function OtpVerificationScreen() {
             disabled={!canContinue}
             rightIcon={<Icon name="arrowForward" size={20} color="#FFFFFF" />}
             onPress={() =>
-              navigation.navigate('ProfileSetup', { email: params.email, code })
+              navigation.navigate('ProfileSetup', {
+                email: params.email,
+                code,
+                ...(referralCode ? { referralCode } : {}),
+              })
             }
           />
           <View className="items-center">

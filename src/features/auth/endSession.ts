@@ -31,3 +31,13 @@ export async function endSession(): Promise<void> {
     useAuthStore.getState().clearSession();
   }
 }
+
+/** Signs out an active session or clears a stale/unauthenticated auth state. */
+export function signOutSession(): void {
+  const store = useAuthStore.getState();
+  if (store.status === 'authenticated') {
+    endSession().catch(() => undefined);
+  } else {
+    store.markUnauthenticated();
+  }
+}

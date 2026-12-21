@@ -68,6 +68,7 @@ export interface BusinessSubscriptionBillingScreenProps {
   onManagePlan?: () => void;
   onCancelTier?: () => void;
   onBrowseAddOns?: () => void;
+  onEnterpriseEnquiry?: () => void;
 }
 
 /**
@@ -88,6 +89,7 @@ export function BusinessSubscriptionBillingScreen({
   onManagePlan,
   onCancelTier,
   onBrowseAddOns,
+  onEnterpriseEnquiry,
 }: BusinessSubscriptionBillingScreenProps) {
   const canCancel = Boolean(
     plan && !plan.isFree && (plan.status === 'active' || plan.status === 'trial'),
@@ -330,6 +332,23 @@ export function BusinessSubscriptionBillingScreen({
             </View>
           )}
         </View>
+      </BusinessPanel>
+
+      <BusinessPanel
+        className="mt-3"
+        title={copy.enterpriseTitle}
+        icon="storefront"
+        tone="tint"
+      >
+        <VemtapText variant="caption" tone="secondary">
+          {copy.enterpriseBody}
+        </VemtapText>
+        <Button
+          label={copy.enterpriseCta}
+          variant="secondary"
+          onPress={onEnterpriseEnquiry}
+          leftIcon={<Icon name="forward" size={17} color={colors.primary} />}
+        />
       </BusinessPanel>
     </BusinessScreenLayout>
   );

@@ -68,6 +68,8 @@ export function toBusinessQrView(summary: BusinessQrSummary): BusinessQrView {
 export interface QrCodeCard {
   id: string;
   branchId: string;
+  analyticsType: 'branch' | 'device';
+  analyticsId: string;
   name: string;
   meta: string;
   url: string;
@@ -140,6 +142,8 @@ export function toLocationQrView(summary: BusinessQrSummary): LocationQrView {
     branchCodes: summary.branches.map(branch => ({
       id: `branch-${branch.id}`,
       branchId: branch.id,
+      analyticsType: 'branch',
+      analyticsId: branch.code,
       name: branch.name,
       meta: copy.branchQrLabel,
       scans: copy.branchQrMeta(count(branch.scans.current)),
@@ -149,6 +153,8 @@ export function toLocationQrView(summary: BusinessQrSummary): LocationQrView {
     points: summary.points.map(point => ({
       id: point.id,
       branchId: point.branchId,
+      analyticsType: 'device',
+      analyticsId: point.code,
       name: point.name,
       meta: [point.branchName, point.type, point.location].filter(Boolean).join(' • '),
       icon: POINT_ICON[point.type.toLowerCase()] ?? 'contactless',

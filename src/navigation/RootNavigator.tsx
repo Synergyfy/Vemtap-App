@@ -52,6 +52,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
           HowToClaim: 'deals/:dealId/how-to-claim',
           DealClaimedSuccess: 'deals/:dealId/claimed/success',
           DealFilters: 'deals/filters',
+          ScanQr: 'scan',
           ProductDetail: 'products/:productId',
           BusinessProducts: 'branches/:branchId/products',
           OrderCheckout: 'orders/checkout',

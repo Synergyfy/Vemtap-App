@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { cssInterop } from 'nativewind';
 import * as ImagePicker from 'expo-image-picker';
+import { aiProductToolsApi } from '@api/aiProductToolsApi';
 import { Button } from '@components/ui/Button';
 import { Icon, type IconName } from '@components/ui/Icon';
 import { VemtapText } from '@components/ui/Text';
@@ -71,6 +72,10 @@ export function AddProductBasicsMediaScreen({
   const [saved, setSaved] = useState(false);
   const [gallery, setGallery] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiApplied, setAiApplied] = useState(false);
 
   const buildValue = (): AddProductBasicsMediaValue => ({
     title,
@@ -121,6 +126,36 @@ export function AddProductBasicsMediaScreen({
         ? current.filter(item => item !== value)
         : [...current, value],
     );
+  };
+
+  const generateDescription = async () => {
+    if (!title.trim() || aiLoading) {
+      if (!title.trim()) setAiError(copy.aiNeedsName);
+      return;
+    }
+    setAiLoading(true);
+    setAiError(null);
+    setAiApplied(false);
+    try {
+      const [category, subcategory] = copy.categories;
+      const selectedCondition = copy.conditions.find(option => option.id === condition);
+      const response = await aiProductToolsApi.generateProductDescription({
+        name: title.trim(),
+        ...(category?.value ? { category: category.value } : {}),
+        ...(subcategory?.value ? { subcategory: subcategory.value } : {}),
+        ...(!unbranded && producer.trim() ? { brand: producer.trim() } : {}),
+        ...(attributes.length ? { features: attributes.join(', ') } : {}),
+        ...(selectedCondition?.label ? { condition: selectedCondition.label } : {}),
+        ...(description.trim() ? { existingDescription: description.trim() } : {}),
+      });
+      setAiDraft(response.description);
+    } catch (error) {
+      setAiError(
+        error instanceof Error && error.message ? error.message : copy.aiUnavailable,
+      );
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   return (
@@ -415,6 +450,46 @@ export function AddProductBasicsMediaScreen({
           accessibilityLabel={copy.descriptionTitle}
           minHeight={96}
         />
+        <Button
+          label={aiLoading ? copy.aiGenerating : copy.aiGenerate}
+          variant="secondary"
+          loading={aiLoading}
+          disabled={aiLoading || !title.trim()}
+          onPress={generateDescription}
+          leftIcon={<Icon name="autoAwesome" size={17} color={colors.primary} />}
+        />
+        {aiError ? (
+          <VemtapText variant="caption" className="text-error">
+            {aiError}
+          </VemtapText>
+        ) : null}
+        {aiDraft ? (
+          <View className="gap-2 rounded-field border border-border-active bg-surface-tint p-3">
+            <VemtapText variant="labelSm" className="font-sans-semibold text-primary">
+              {copy.aiSuggestionTitle}
+            </VemtapText>
+            <VemtapText variant="bodyMd">{aiDraft}</VemtapText>
+            <Button
+              label={copy.aiApply}
+              onPress={() => {
+                setDescription(aiDraft);
+                setAiDraft(null);
+                setAiApplied(true);
+                setAiError(null);
+              }}
+            />
+            <Button
+              label={copy.aiReject}
+              variant="outline"
+              onPress={() => setAiDraft(null)}
+            />
+          </View>
+        ) : null}
+        {aiApplied ? (
+          <VemtapText variant="caption" tone="secondary">
+            {copy.aiApplied}
+          </VemtapText>
+        ) : null}
         <BusinessHighlightChipRow
           options={copy.attributes}
           selected={attributes}

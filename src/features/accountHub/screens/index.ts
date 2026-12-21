@@ -1,6 +1,9 @@
 export { BookingDetailScreen } from './BookingDetailScreen';
 export { EditProfileScreen } from './EditProfileScreen';
 export { MoreHubScreen } from './MoreHubScreen';
+export { AddressesScreen } from './AddressesScreen';
+export { CustomerReferralsScreen } from './CustomerReferralsScreen';
 export { MyActivityScreen } from './MyActivityScreen';
 export { RewardsScreen } from './RewardsScreen';
 export { SavingsHistoryScreen } from './SavingsHistoryScreen';
+export { ConnectedAccountSettingsScreen } from './ConnectedAccountSettingsScreen';

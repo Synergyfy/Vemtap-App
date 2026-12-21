@@ -130,6 +130,18 @@ type MyClaimsQuery = {
   q?: string;
 };
 
+export const scannedVoucherSchema = z.object({
+  id: z.string(),
+  claimCode: z.string(),
+  status: myClaimStatusSchema,
+  expiresAt: z.string(),
+  customerName: nullableText().transform(value => value ?? ''),
+  offerName: nullableText().transform(value => value ?? ''),
+  offerImage: z.string().nullable().optional(),
+  calculatedPrice: decimal(),
+});
+export type ScannedVoucher = z.infer<typeof scannedVoucherSchema>;
+
 export const claimApi = {
   /** Step 1. Emails the code; returns void because only a message comes back. */
   async requestClaimOtp(
@@ -211,5 +223,36 @@ export const claimApi = {
       url: `/me/claims/${claimId}`,
       ...options,
     });
+  },
+
+  /** Merchant-side: look up a scanned voucher (`GET /catalogue/offers/claim/lookup/:id`). */
+  async lookupVoucher(
+    idOrCode: string,
+    options: ApiRequestOptions = {},
+  ): Promise<ScannedVoucher> {
+    return requestValidated<ScannedVoucher>(
+      {
+        method: 'GET',
+        url: `/catalogue/offers/claim/lookup/${encodeURIComponent(idOrCode.trim())}`,
+        ...options,
+      },
+      scannedVoucherSchema,
+    );
+  },
+
+  /** Merchant-side: redeem an active voucher (`POST /catalogue/offers/claim/redeem/:code`). */
+  async redeemVoucher(
+    claimCode: string,
+    options: ApiRequestOptions = {},
+  ): Promise<{ message: string }> {
+    return requestValidated<{ message: string }>(
+      {
+        method: 'POST',
+        url: `/catalogue/offers/claim/redeem/${encodeURIComponent(claimCode.trim())}`,
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      z.object({ message: nullableText().transform(value => value ?? '') }),
+    );
   },
 };

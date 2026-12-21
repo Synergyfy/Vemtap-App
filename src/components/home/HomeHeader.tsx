@@ -28,6 +28,7 @@ export interface HomeHeaderProps {
   onPressRadius?: () => void;
   location?: string;
   radius?: string;
+  onPressScan?: () => void;
   onPressNotifications?: () => void;
   onPressAvatar?: () => void;
   /** Overrides for callers outside the consumer navbar (e.g. owner preview). */
@@ -50,6 +51,7 @@ export function HomeHeader({
   onPressRadius,
   location = strings.home.location,
   radius = strings.home.radius,
+  onPressScan,
   onPressNotifications,
   onPressAvatar,
   avatarName,
@@ -80,6 +82,16 @@ export function HomeHeader({
           />
         </View>
         <View className="flex-row items-center gap-2.5">
+          {onPressScan ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={strings.home.scanQr}
+              onPress={onPressScan}
+              className="h-10 w-10 items-center justify-center rounded-full bg-surface-container-lowest shadow-sm"
+            >
+              <Icon name="qrCodeScanner" size={19} color={colors.text} />
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={strings.home.notifications}

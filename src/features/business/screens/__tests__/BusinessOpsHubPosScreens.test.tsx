@@ -85,7 +85,9 @@ describe('business more hub (operations variant)', () => {
     await pressAndSettle(view, hubMarketingRows[0].title);
     expect(onOpenRow).toHaveBeenCalledWith('boost');
 
-    await pressAndSettle(view, hubQrRows[1].title);
+    const locationQrRow = hubQrRows.find(row => row.id === 'location-qr');
+    if (!locationQrRow) throw new Error('Location QR row is missing');
+    await pressAndSettle(view, locationQrRow.title);
     expect(onOpenRow).toHaveBeenCalledWith('location-qr');
 
     await pressAndSettle(view, more.switchToCustomer);

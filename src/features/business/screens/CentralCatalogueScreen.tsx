@@ -109,6 +109,7 @@ export interface CentralCatalogueScreenProps {
   onSearch?: () => void;
   onChangeScope?: (value: string) => void;
   onAddProduct?: () => void;
+  onImportProducts?: () => void;
   onAddService?: () => void;
   onEditItem?: (itemId: string) => void;
   /**
@@ -311,6 +312,7 @@ export function CentralCatalogueScreen({
   onSearch,
   onChangeScope,
   onAddProduct,
+  onImportProducts,
   onAddService,
   onEditItem,
   onToggleStock,
@@ -471,6 +473,19 @@ export function CentralCatalogueScreen({
         placeholder={isDirectory ? copy.searchPlaceholder : copy.searchPlaceholderAlt}
         onPress={onSearch}
       />
+
+      {!isServices && !isCategories ? (
+        <Pressable
+          accessibilityRole="button"
+          className="mt-3 min-h-11 flex-row items-center justify-center gap-2 rounded-field border border-border-active bg-surface px-4 active:bg-surface-tint"
+          onPress={onImportProducts}
+        >
+          <Icon name="fileDocument" size={18} color={colors.primary} />
+          <VemtapText variant="labelSm" className="font-sans-semibold text-primary">
+            {copy.importProducts}
+          </VemtapText>
+        </Pressable>
+      ) : null}
 
       {isCategories ? (
         <>

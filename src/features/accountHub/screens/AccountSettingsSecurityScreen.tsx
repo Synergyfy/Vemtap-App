@@ -24,32 +24,50 @@ export interface AccountSettingsSecurityScreenProps {
   onBack?: () => void;
   onSecurityPin?: () => void;
   onChangePassword?: () => void;
+  onTwoFactor?: () => void;
+  twoFactorEnabled?: boolean;
   onManageDevices?: () => void;
   onSecurityAudit?: () => void;
   onLocationPrecision?: () => void;
   onDownloadData?: () => void;
+  onDataRequests?: () => void;
   onSignOutAll?: () => void;
   onDeleteAccount?: () => void;
+  smsAlertsValue?: boolean;
+  emailNoticesValue?: boolean;
+  personalizedDealsValue?: boolean;
+  restrictProcessingValue?: boolean;
+  canManageBusiness?: boolean;
   onBiometricChange?: (value: boolean) => void;
   onSmsAlertsChange?: (value: boolean) => void;
   onEmailNoticesChange?: (value: boolean) => void;
   onPersonalizedDealsChange?: (value: boolean) => void;
+  onRestrictProcessingChange?: (value: boolean) => void;
 }
 
 export function AccountSettingsSecurityScreen({
   onBack,
   onSecurityPin,
   onChangePassword,
+  onTwoFactor,
+  twoFactorEnabled = false,
   onManageDevices,
   onSecurityAudit,
   onLocationPrecision,
   onDownloadData,
+  onDataRequests,
   onSignOutAll,
   onDeleteAccount,
+  smsAlertsValue = true,
+  emailNoticesValue = true,
+  personalizedDealsValue = true,
+  restrictProcessingValue = false,
+  canManageBusiness = false,
   onBiometricChange,
   onSmsAlertsChange,
   onEmailNoticesChange,
   onPersonalizedDealsChange,
+  onRestrictProcessingChange,
 }: AccountSettingsSecurityScreenProps) {
   const me = useCurrentUserDisplay();
   const devices = useLinkedDevices();
@@ -180,17 +198,24 @@ export function AccountSettingsSecurityScreen({
         </AccountSection>
         <AccountSection title={copy.verification}>
           <SecuritySettingRow
+            icon="verifiedUser"
+            title={copy.twoFactor}
+            subtitle={copy.twoFactorSubtitle}
+            value={twoFactorEnabled ? copy.twoFactorEnabled : copy.twoFactorOff}
+            onPress={onTwoFactor}
+          />
+          <SecuritySettingRow
             icon="sms"
             title={copy.smsAlerts}
             subtitle={copy.smsSubtitleFor(me.phone)}
-            switchInitialValue
+            switchInitialValue={smsAlertsValue}
             onValueChange={onSmsAlertsChange}
           />
           <SecuritySettingRow
             icon="mail"
             title={copy.emailNotices}
             subtitle={copy.emailSubtitleFor(me.email)}
-            switchInitialValue
+            switchInitialValue={emailNoticesValue}
             onValueChange={onEmailNoticesChange}
           />
           <SecuritySettingRow
@@ -213,8 +238,24 @@ export function AccountSettingsSecurityScreen({
             icon="autoAwesome"
             title={copy.personalized}
             subtitle={copy.personalizedSubtitle}
-            switchInitialValue
+            switchInitialValue={personalizedDealsValue}
             onValueChange={onPersonalizedDealsChange}
+          />
+          <SecuritySettingRow
+            icon="block"
+            title={copy.restrictProcessing}
+            subtitle={copy.restrictProcessingSubtitle}
+            switchInitialValue={canManageBusiness ? restrictProcessingValue : undefined}
+            value={canManageBusiness ? undefined : copy.restrictProcessingOwnerOnly}
+            onValueChange={
+              canManageBusiness ? value => onRestrictProcessingChange?.(value) : undefined
+            }
+          />
+          <SecuritySettingRow
+            icon="policy"
+            title={copy.dataRequests}
+            subtitle={copy.dataRequestsSubtitle}
+            onPress={onDataRequests}
           />
           <SecuritySettingRow
             icon="fileDocument"

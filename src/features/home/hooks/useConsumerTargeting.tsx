@@ -30,6 +30,8 @@ export interface UseConsumerTargetingOptions extends ConsumerTargetingHeaderProp
   onOpenLocationSelect: () => void;
   /** Device-location request behind the sheet's auto-detect row. */
   onUseCurrentLocation?: () => void;
+  /** QR scanner action on the navbar; owned by the shell. */
+  onPressScan?: () => void;
   /** Bell action on the navbar; owned by the shell, not the hook. */
   onPressNotifications?: () => void;
   /** Avatar action on the navbar. */
@@ -76,6 +78,7 @@ export function useConsumerTargeting({
   showGreeting,
   onOpenLocationSelect,
   onUseCurrentLocation,
+  onPressScan,
   onPressNotifications,
   onPressAvatar,
 }: UseConsumerTargetingOptions): ConsumerTargeting {
@@ -114,10 +117,18 @@ export function useConsumerTargeting({
       title,
       showGreeting,
       onPressAvatar,
+      onPressScan,
       onPressNotifications,
       ...controlsProps,
     }),
-    [controlsProps, onPressAvatar, onPressNotifications, showGreeting, title],
+    [
+      controlsProps,
+      onPressAvatar,
+      onPressNotifications,
+      onPressScan,
+      showGreeting,
+      title,
+    ],
   );
 
   const renderRadiusSheet = useCallback(

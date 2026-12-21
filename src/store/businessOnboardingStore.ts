@@ -42,6 +42,7 @@ export interface BusinessOnboardingProfile {
 export interface BusinessOnboardingCredentials {
   email?: string;
   password?: string;
+  referralCode?: string;
   /** Email whose OTP the API has already accepted. */
   otpVerifiedFor?: string;
 }

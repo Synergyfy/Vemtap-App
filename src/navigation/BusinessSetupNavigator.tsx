@@ -568,9 +568,10 @@ function BusinessAccountCredentialsRoute() {
     <BusinessAccountCredentialsScreen
       mode="create"
       initialEmail={contact.email}
+      initialReferralCode={route.params?.ref}
       onBack={navigation.goBack}
-      onContinue={({ email, password }) => {
-        setCredentials({ email, password });
+      onContinue={({ email, password, referralCode }) => {
+        setCredentials({ email, password, referralCode });
         navigation.navigate('BusinessAccountOtp', { fromGate });
       }}
     />
@@ -618,9 +619,18 @@ function BusinessAccountOtpRoute() {
     await register({
       email: credentials.email,
       password: credentials.password,
+      ...(credentials.referralCode?.trim()
+        ? { referralCode: credentials.referralCode.trim() }
+        : {}),
     });
     finish();
-  }, [credentials.email, credentials.password, finish, register]);
+  }, [
+    credentials.email,
+    credentials.password,
+    credentials.referralCode,
+    finish,
+    register,
+  ]);
 
   return (
     <BusinessAccountOtpScreen

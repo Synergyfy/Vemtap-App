@@ -106,6 +106,9 @@ export function ProfileSetupScreen() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim(),
+        ...(params.referralCode?.trim()
+          ? { referralCode: params.referralCode.trim() }
+          : {}),
       },
       {
         onSuccess: () => {
@@ -123,6 +126,7 @@ export function ProfileSetupScreen() {
     navigation,
     params.code,
     params.email,
+    params.referralCode,
     phone,
     pin1,
     verifyAndSetPin,

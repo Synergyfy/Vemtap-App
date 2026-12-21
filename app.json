@@ -37,6 +37,12 @@
     "expo-font",
     "expo-notifications",
     [
+      "expo-camera",
+      {
+        "cameraPermission": "VEMTAP needs the camera to scan QR codes on deals, storefronts and vouchers."
+      }
+    ],
+    [
       "expo-image-picker",
       {
         "photosPermission": "VEMTAP needs access to your photos so you can send an image to a business you are chatting with.",

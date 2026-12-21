@@ -1,10 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { cssInterop } from 'nativewind';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigation, type CompositeNavigationProp } from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type CompositeNavigationProp,
+  type RouteProp,
+} from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { VemtapText } from '@components/ui/Text';
 import { Button } from '@components/ui/Button';
@@ -16,6 +21,12 @@ import { colors } from '@theme/colors';
 import { strings } from '@constants/strings';
 import type { AuthStackParamList, RootStackParamList } from '@navigation/types';
 import { useRequestSignupOtp } from '@features/auth/hooks/useCustomerRegister';
+import { referralsApi } from '@api/referralsApi';
+import {
+  getPendingReferralCode,
+  normalizeReferralCode,
+  setPendingReferralCode,
+} from '@features/auth/referralCapture';
 import vemtapLogo from '@assets/images/vemtap-square-logo.png';
 
 cssInterop(View, { className: 'style' });
@@ -30,46 +41,88 @@ const styles = StyleSheet.create({
   logo: { width: 64 * 1.3 * 1.3, height: 64 * 1.3 * 1.3, marginBottom: 16 },
 });
 
-const registerSchema = z.object({ email: emailSchema });
+const registerSchema = z.object({
+  email: emailSchema,
+  referralCode: z.string().optional(),
+});
 type RegisterInput = z.infer<typeof registerSchema>;
 
 type Nav = CompositeNavigationProp<
   NativeStackNavigationProp<AuthStackParamList, 'Register'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
+type Rt = RouteProp<AuthStackParamList, 'Register'>;
 
 /**
  * Conversion of stitch_vemtap_design_system/customer_registration_step_1_email/code.html
  */
 export function RegisterScreen() {
   const navigation = useNavigation<Nav>();
+  const route = useRoute<Rt>();
   const [submitState, setSubmitState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const requestOtp = useRequestSignupOtp();
 
-  const { control, handleSubmit, watch } = useForm<RegisterInput>({
+  const { control, handleSubmit, watch, setValue, setError } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '', referralCode: '' },
     mode: 'onBlur',
   });
+
+  useEffect(() => {
+    let mounted = true;
+    const fromRoute = route.params?.ref?.trim();
+    if (fromRoute) {
+      const code = normalizeReferralCode(fromRoute);
+      setValue('referralCode', code);
+      setPendingReferralCode(code).catch(() => undefined);
+      return;
+    }
+    getPendingReferralCode().then(code => {
+      if (mounted && code) setValue('referralCode', code);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [route.params?.ref, setValue]);
 
   const emailValue = watch('email');
   const hasValue = (emailValue ?? '').trim().length > 0;
 
   const onSubmit = useCallback(
     (values: RegisterInput) => {
+      const inputCode = normalizeReferralCode(values.referralCode ?? '');
       setSubmitState('sending');
-      requestOtp.mutate(
-        { email: values.email },
-        {
-          onSuccess: () => {
-            setSubmitState('sent');
-            navigation.navigate('VerifyEmail', { email: values.email });
-          },
-          onError: () => setSubmitState('idle'),
-        },
-      );
+
+      const resolveCode = async (): Promise<string> => {
+        if (!inputCode) return '';
+        const referrer = await referralsApi.lookup(inputCode);
+        if (!referrer.code) throw new Error(strings.auth.referralCodeInvalid);
+        return normalizeReferralCode(referrer.code) || inputCode;
+      };
+
+      resolveCode()
+        .then(referralCode => {
+          requestOtp.mutate(
+            { email: values.email },
+            {
+              onSuccess: async () => {
+                setSubmitState('sent');
+                await setPendingReferralCode(referralCode);
+                navigation.navigate('VerifyEmail', {
+                  email: values.email,
+                  ...(referralCode ? { referralCode } : {}),
+                });
+              },
+              onError: () => setSubmitState('idle'),
+            },
+          );
+        })
+        .catch(() => {
+          setSubmitState('idle');
+          setError('referralCode', { message: strings.auth.referralCodeInvalid });
+        });
     },
-    [navigation, requestOtp],
+    [navigation, requestOtp, setError],
   );
 
   return (
@@ -146,6 +199,20 @@ export function RegisterScreen() {
               {strings.auth.registerEmailHint}
             </VemtapText>
           </View>
+
+          <TextField
+            control={control}
+            name="referralCode"
+            label={strings.auth.referralCodeLabel}
+            placeholder={strings.auth.referralCodePlaceholder}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            leadingIcon={<Icon name="groupAdd" size={20} color={colors.textTertiary} />}
+            className="rounded-cta border-0 bg-surface-muted"
+          />
+          <VemtapText className="-mt-2 text-caption text-text-tertiary">
+            {strings.auth.referralCodeHint}
+          </VemtapText>
 
           {requestOtp.error ? (
             <VemtapText

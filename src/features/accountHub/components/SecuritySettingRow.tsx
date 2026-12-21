@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { Icon, type IconName } from '@components/ui/Icon';
 import { VemtapText } from '@components/ui/Text';
@@ -30,6 +30,9 @@ export function SecuritySettingRow({
   last = false,
 }: SecuritySettingRowProps) {
   const [enabled, setEnabled] = useState(switchInitialValue ?? false);
+  useEffect(() => {
+    if (switchInitialValue !== undefined) setEnabled(switchInitialValue);
+  }, [switchInitialValue]);
   const content = (
     <View className="min-w-0 flex-1">
       <View className="flex-row items-center gap-1.5">

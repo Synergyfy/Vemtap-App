@@ -21,13 +21,15 @@ import { CustomerDashboardScreen } from '@features/accountHub/screens/CustomerDa
 import { MoreHubScreen } from '@features/accountHub/screens/MoreHubScreen';
 import { MyActivityScreen } from '@features/accountHub/screens/MyActivityScreen';
 import { RewardsScreen } from '@features/accountHub/screens/RewardsScreen';
+import { CustomerReferralsScreen } from '@features/accountHub/screens/CustomerReferralsScreen';
+import { AddressesScreen } from '@features/accountHub/screens/AddressesScreen';
 import { SavingsHistoryScreen } from '@features/accountHub/screens/SavingsHistoryScreen';
 import { SavedHubScreen } from '@features/accountHub/screens/SavedHubScreen';
 import { ComposeMessageSheet } from '@features/merchantChat/components/ComposeMessageSheet';
 import { NotificationsCenterScreen } from '@features/accountHub/screens/NotificationsCenterScreen';
 import { useNotifications } from '@features/accountHub/hooks/useNotifications';
 import { resolveNotificationUrl } from '@navigation/notificationRoutes';
-import { AccountSettingsSecurityScreen } from '@features/accountHub/screens/AccountSettingsSecurityScreen';
+import { ConnectedAccountSettingsScreen } from '@features/accountHub/screens/ConnectedAccountSettingsScreen';
 import { EditProfileScreen } from '@features/accountHub/screens/EditProfileScreen';
 import { HelpCentreScreen } from '@features/accountHub/screens/HelpCentreScreen';
 import { MyDealsHubScreen } from '@features/myDeals/screens/MyDealsHubScreen';
@@ -39,6 +41,7 @@ import { OrdersBookingsHubScreen } from '@features/order/screens/OrdersBookingsH
 import { UrbanOrderDetailScreen } from '@features/order/screens/UrbanOrderDetailScreen';
 import { BookingDetailScreen } from '@features/accountHub/screens/BookingDetailScreen';
 import { useOpenBusinessChat } from '@features/merchantChat/hooks/useOpenBusinessChat';
+import { signOutSession } from '@features/auth/endSession';
 import { TypeDensityProvider } from '@theme/TypeDensityProvider';
 import { strings } from '@constants/strings';
 import type {
@@ -261,16 +264,19 @@ function PersonalMoreRoute() {
   return (
     <MoreHubScreen
       onBack={goBack}
-      onOpenSaved={() => undefined}
+      onOpenSaved={() => navigation.navigate('PersonalSaved')}
       onOpenOrders={() => navigation.navigate('PersonalOrders')}
       onOpenRewards={() => navigation.navigate('PersonalRewards')}
+      onOpenReferrals={() => navigation.navigate('PersonalReferrals')}
+      onOpenScanQr={() => (navigation.navigate as (name: string) => void)('ScanQr')}
+      onOpenAddresses={() => navigation.navigate('PersonalAddresses')}
       onOpenSavings={() => navigation.navigate('PersonalSavings')}
       onOpenActivity={() => navigation.navigate('PersonalActivity')}
       onOpenNotifications={() => navigation.navigate('PersonalNotifications')}
       onOpenSettings={() => navigation.navigate('PersonalSettings')}
       onOpenEditProfile={() => navigation.navigate('PersonalEditProfile')}
       onOpenHelpCentre={() => navigation.navigate('PersonalHelpCentre')}
-      onSignOut={() => undefined}
+      onSignOut={signOutSession}
     />
   );
 }
@@ -284,6 +290,18 @@ function PersonalRewardsRoute() {
       <RewardsScreen onBack={goBack} />
     </TypeDensityProvider>
   );
+}
+
+function PersonalReferralsRoute() {
+  const goBack = useHistoryBack();
+
+  return <CustomerReferralsScreen onBack={goBack} />;
+}
+
+function PersonalAddressesRoute() {
+  const goBack = useHistoryBack();
+
+  return <AddressesScreen onBack={goBack} />;
 }
 
 function PersonalActivityRoute() {
@@ -365,8 +383,16 @@ function PersonalNotificationsRoute() {
 
 function PersonalSettingsRoute() {
   const goBack = useHistoryBack();
+  const navigation = useNavigation<HubNavigation>();
 
-  return <AccountSettingsSecurityScreen onBack={goBack} />;
+  return (
+    <ConnectedAccountSettingsScreen
+      onBack={goBack}
+      onOpenLocationSelect={() =>
+        (navigation.navigate as (name: string) => void)('LocationSelect')
+      }
+    />
+  );
 }
 
 function PersonalEditProfileRoute() {
@@ -435,6 +461,8 @@ export function PersonalHubNavigator() {
           component={PersonalClaimedDealPassRoute}
         />
         <Stack.Screen name="PersonalRewards" component={PersonalRewardsRoute} />
+        <Stack.Screen name="PersonalReferrals" component={PersonalReferralsRoute} />
+        <Stack.Screen name="PersonalAddresses" component={PersonalAddressesRoute} />
         <Stack.Screen name="PersonalActivity" component={PersonalActivityRoute} />
         <Stack.Screen name="PersonalSavings" component={PersonalSavingsRoute} />
         <Stack.Screen name="PersonalSaved" component={PersonalSavedRoute} />

@@ -19,6 +19,7 @@ import {
 import { BusinessQrFrame } from '@features/business/components/BusinessPosPrimitives';
 import { qrSubTabIcon, qrSubTabs } from '@features/business/data/businessGrowthData';
 import type { BusinessQrView } from '@features/business/utils/qrMappers';
+import { QrAnalyticsSummary } from '@features/business/components/QrAnalyticsSummary';
 
 const copy = strings.businessQr;
 
@@ -227,6 +228,9 @@ export function BusinessQrScreen({
               {copy.scanToLabel}
             </VemtapText>
           </BusinessPanel>
+          <View className="mt-3">
+            <QrAnalyticsSummary qrType="business" qrId={view.code} />
+          </View>
 
           <View className="mt-3 flex-row gap-2">
             <View className="min-w-0 flex-1">

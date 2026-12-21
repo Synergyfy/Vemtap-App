@@ -22,3 +22,6 @@ export * from './boostsApi';
 export * from './sponsoredApi';
 export * from './adWalletApi';
 export * from './districtsApi';
+export * from './addressesApi';
+export * from './referralsApi';
+export * from './accountPrivacyApi';

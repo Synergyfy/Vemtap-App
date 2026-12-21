@@ -25,7 +25,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from '@features/home/screens/HomeScreen';
 import { useLocationStore } from '@store/locationStore';
-import { endSession } from '@features/auth/endSession';
+import { signOutSession } from '@features/auth/endSession';
 import { FeaturedDealsScreen } from '@features/home/screens/FeaturedDealsScreen';
 import { AccountHomeScreen } from '@features/accountHub/screens/AccountHomeScreen';
 import { useOpenBusinessSetup } from '@features/business/hooks/useOpenBusinessSetup';
@@ -42,7 +42,7 @@ import { MoreHubScreen } from '@features/accountHub/screens/MoreHubScreen';
 import { MyActivityScreen } from '@features/accountHub/screens/MyActivityScreen';
 import { RewardsScreen } from '@features/accountHub/screens/RewardsScreen';
 import { SavingsHistoryScreen } from '@features/accountHub/screens/SavingsHistoryScreen';
-import { AccountSettingsSecurityScreen } from '@features/accountHub/screens/AccountSettingsSecurityScreen';
+import { ConnectedAccountSettingsScreen } from '@features/accountHub/screens/ConnectedAccountSettingsScreen';
 import { EditProfileScreen } from '@features/accountHub/screens/EditProfileScreen';
 import { BookingDetailScreen } from '@features/accountHub/screens/BookingDetailScreen';
 import { ClaimPassView } from '@navigation/ClaimPassView';
@@ -199,6 +199,7 @@ function HomeFeedScreen() {
       onOpenFeaturedDeals={onOpenFeaturedDeals}
       onOpenLocationSelect={openLocationSelect}
       onSearchArea={openLocationSelect}
+      onOpenScan={() => navigation.navigate('ScanQr')}
       onOpenNotifications={onOpenNotifications}
       onOpenAccount={onOpenAccount}
       onOpenProduct={productId => navigation.navigate('ProductDetail', { productId })}
@@ -266,6 +267,7 @@ function HomeDealsDiscoveryScreen() {
       onOpenFilters={onOpenFilters}
       onOpenDeal={onOpenDeal}
       onOpenLocationSelect={onOpenLocationSelect}
+      onOpenScan={() => navigation.navigate('ScanQr')}
       onOpenNotifications={onOpenNotifications}
       onOpenAccount={onOpenAccount}
     />
@@ -414,14 +416,7 @@ type AccountStackNavigation = CompositeNavigationProp<
  * in secure storage, so every later request carried it and the flow could not
  * be re-run cleanly.
  */
-const signOut = () => {
-  const store = useAuthStore.getState();
-  if (store.status === 'authenticated') {
-    endSession().catch(() => undefined);
-  } else {
-    store.markUnauthenticated();
-  }
-};
+const signOut = signOutSession;
 
 /**
  * Personal-flow destinations (My Deals, Messages, Orders, Rewards, …) are hosted by
@@ -437,6 +432,11 @@ function usePersonalFlowHandoff() {
       messages: () => navigation.navigate('PersonalHub', { screen: 'PersonalMessages' }),
       orders: () => navigation.navigate('PersonalHub', { screen: 'PersonalOrders' }),
       rewards: () => navigation.navigate('PersonalHub', { screen: 'PersonalRewards' }),
+      referrals: () =>
+        navigation.navigate('PersonalHub', { screen: 'PersonalReferrals' }),
+      addresses: () =>
+        navigation.navigate('PersonalHub', { screen: 'PersonalAddresses' }),
+      scanQr: () => (navigation.navigate as (name: string) => void)('ScanQr'),
       activity: () => navigation.navigate('PersonalHub', { screen: 'PersonalActivity' }),
       savings: () => navigation.navigate('PersonalHub', { screen: 'PersonalSavings' }),
       saved: () => navigation.navigate('PersonalHub', { screen: 'PersonalSaved' }),
@@ -474,8 +474,13 @@ function AccountHomeRoute() {
       onOpenOrders={personal.orders}
       onOpenSavings={personal.savings}
       onOpenSaved={personal.saved}
+      onOpenReferrals={personal.referrals}
+      onOpenScanQr={personal.scanQr}
       onOpenPrivacy={personal.settings}
+      onOpenDelivery={personal.addresses}
+      onOpenAppPreferences={personal.settings}
       onOpenHelpCentre={personal.helpCentre}
+      onOpenContactSupport={personal.helpCentre}
       onOpenTerms={personal.settings}
       onOpenBusinessSetup={onOpenBusinessSetup}
       businessCtaLabel={ownerAccount ? strings.accountHome.switchToBusiness : undefined}
@@ -567,6 +572,9 @@ function MoreRoute() {
     <MoreHubScreen
       onBack={goBack}
       onOpenRewards={personal.rewards}
+      onOpenReferrals={personal.referrals}
+      onOpenScanQr={personal.scanQr}
+      onOpenAddresses={personal.addresses}
       onOpenSavings={personal.savings}
       onOpenActivity={personal.activity}
       onOpenSaved={personal.saved}
@@ -637,7 +645,7 @@ function SavingsHistoryRoute() {
 function AccountSettingsRoute() {
   const goBack = useHistoryBack();
 
-  return <AccountSettingsSecurityScreen onBack={goBack} onSignOutAll={signOut} />;
+  return <ConnectedAccountSettingsScreen onBack={goBack} />;
 }
 
 function EditProfileRoute() {

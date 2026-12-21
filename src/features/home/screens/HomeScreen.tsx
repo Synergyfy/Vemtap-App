@@ -53,6 +53,8 @@ export interface HomeScreenProps {
   onOpenFilters?: () => void;
   /** Bell action on the shared navbar; owned by the tab shell. */
   onOpenNotifications?: () => void;
+  /** QR scanner action on the shared navbar; owned by the tab shell. */
+  onOpenScan?: () => void;
   /** Avatar action on the shared navbar. */
   onOpenAccount?: () => void;
   /** Manual district search behind the sheet's "Or Select / Search District" row. */
@@ -134,6 +136,7 @@ export function HomeScreen({
   onOpenFeaturedDeals,
   onOpenLocationSelect,
   onOpenNotifications,
+  onOpenScan,
   onOpenAccount,
   onSearchArea,
   onUseCurrentLocation,
@@ -226,6 +229,7 @@ export function HomeScreen({
   const targeting = useConsumerTargeting({
     onOpenLocationSelect: onOpenLocationSelect ?? (() => onSearchArea?.()),
     onUseCurrentLocation,
+    onPressScan: onOpenScan,
     onPressNotifications: onOpenNotifications,
     onPressAvatar: onOpenAccount,
   });

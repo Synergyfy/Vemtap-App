@@ -25,6 +25,9 @@ const copy = strings.accountScreens.moreHub;
 export interface MoreHubScreenProps {
   onBack?: () => void;
   onOpenRewards?: () => void;
+  onOpenReferrals?: () => void;
+  onOpenScanQr?: () => void;
+  onOpenAddresses?: () => void;
   onOpenSavings?: () => void;
   onOpenActivity?: () => void;
   onOpenSaved?: () => void;
@@ -39,6 +42,9 @@ export interface MoreHubScreenProps {
 export function MoreHubScreen({
   onBack,
   onOpenRewards,
+  onOpenReferrals,
+  onOpenScanQr,
+  onOpenAddresses,
   onOpenSavings,
   onOpenActivity,
   onOpenSaved,
@@ -151,6 +157,18 @@ export function MoreHubScreen({
             subtitle={copy.savingsSubtitle}
             onPress={onOpenSavings}
           />
+          <AccountMenuRow
+            icon="groupAdd"
+            title={copy.referralsTitle}
+            subtitle={copy.referralsSubtitle}
+            onPress={onOpenReferrals}
+          />
+          <AccountMenuRow
+            icon="qrCodeScanner"
+            title={copy.scanQrTitle}
+            subtitle={copy.scanQrSubtitle}
+            onPress={onOpenScanQr}
+          />
         </AccountSection>
         <AccountSection title={copy.activity}>
           <AccountMenuRow
@@ -173,6 +191,12 @@ export function MoreHubScreen({
             title={copy.ordersTitle}
             subtitle={copy.ordersSubtitle}
             onPress={onOpenOrders}
+          />
+          <AccountMenuRow
+            icon="mapPin"
+            title={copy.addressesTitle}
+            subtitle={copy.addressesSubtitle}
+            onPress={onOpenAddresses}
           />
         </AccountSection>
         <AccountSection title={copy.communications}>

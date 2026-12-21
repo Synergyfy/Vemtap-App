@@ -7,6 +7,7 @@ import {
   type Session,
   type VerifyAndSetPinInput,
 } from '@api/authApi';
+import { claimRegistrationReferral } from '@features/auth/referralCapture';
 import { setTokenPair } from '@utils/secureStorage';
 import { useAuthStore } from '@store/authStore';
 import { logger } from '@utils/logger';
@@ -32,7 +33,7 @@ export function useVerifyAndSetPin() {
       await setTokenPair({ accessToken: session.access_token });
       return session;
     },
-    onSuccess: session => {
+    onSuccess: async (session, variables) => {
       // Deliberately NOT `setSession`: that flips RootNavigator to AppStack and
       // unmounts AuthStack before the location screens can run. The token is
       // already in secure storage, so requests stay authenticated while the
@@ -42,6 +43,8 @@ export function useVerifyAndSetPin() {
       logger.info('auth', 'Customer registration complete', {
         user: session.user.uniqueCode,
       });
+
+      await claimRegistrationReferral(variables.referralCode);
     },
   });
 }

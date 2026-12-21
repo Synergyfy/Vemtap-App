@@ -35,6 +35,8 @@ describe('QR view models', () => {
     ]);
     expect(view.branchCodes[0]).toMatchObject({
       branchId: 'b-wuse',
+      analyticsType: 'branch',
+      analyticsId: 'WUSE01',
       url: 'https://vemtap.com/b/WUSE01',
     });
     expect(view.points.map(point => [point.status, point.tone, point.icon])).toEqual([
@@ -42,6 +44,10 @@ describe('QR view models', () => {
       [strings.locationQr.statusInactive, 'neutral', 'storefront'],
     ]);
     expect(view.points[0].meta).toBe('Wuse Flagship • Card • Main counter');
+    expect(view.points[0]).toMatchObject({
+      analyticsType: 'device',
+      analyticsId: 'DEV1',
+    });
   });
 
   it('describes the QR-ready business from its main branch', () => {

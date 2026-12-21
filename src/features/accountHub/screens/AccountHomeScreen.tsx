@@ -117,6 +117,8 @@ export interface AccountHomeScreenProps {
   onOpenOrders?: () => void;
   onOpenSavings?: () => void;
   onOpenSaved?: () => void;
+  onOpenReferrals?: () => void;
+  onOpenScanQr?: () => void;
   onOpenPrivacy?: () => void;
   onOpenDelivery?: () => void;
   onOpenAppPreferences?: () => void;
@@ -140,6 +142,8 @@ export function AccountHomeScreen({
   onOpenOrders,
   onOpenSavings,
   onOpenSaved,
+  onOpenReferrals,
+  onOpenScanQr,
   onOpenPrivacy,
   onOpenDelivery,
   onOpenAppPreferences,
@@ -362,6 +366,18 @@ export function AccountHomeScreen({
               title={copy.savedItems}
               badge={savedBadge}
               onPress={onOpenSaved}
+            />
+            <AccountRow
+              icon="groupAdd"
+              title={copy.referrals}
+              meta={copy.referralsMeta}
+              onPress={onOpenReferrals}
+            />
+            <AccountRow
+              icon="qrCodeScanner"
+              title={copy.scanQr}
+              meta={copy.scanQrMeta}
+              onPress={onOpenScanQr}
             />
           </View>
         </View>

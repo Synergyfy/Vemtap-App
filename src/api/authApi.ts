@@ -97,6 +97,71 @@ export const sessionSchema = z.object({
   isNewUser: z.boolean().optional(),
 });
 
+const loginChallengeSchema = z.object({
+  requiresTwoFactor: z.literal(true),
+  challengeToken: z.string().min(1),
+  expiresAt: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  message: z.string().nullable().optional(),
+});
+
+/** Thrown by `authApi.login` when the account requires a 2FA verification step. */
+export class TwoFactorChallengeError extends Error {
+  constructor(
+    public readonly challengeToken: string,
+    public readonly email?: string | null,
+    public readonly expiresAt?: string | null,
+    message = 'Two-factor authentication is required for this account.',
+  ) {
+    super(message);
+    this.name = 'TwoFactorChallengeError';
+  }
+}
+
+export const twoFactorStatusSchema = z.object({
+  enabled: nullableFlag(false),
+  required: nullableFlag(false),
+  recoveryCodesRemaining: z
+    .number()
+    .nullish()
+    .transform(value => value ?? 0),
+  enabledAt: nullableTimestamp(),
+  recoveryCodesUpdatedAt: nullableTimestamp(),
+  pendingSetup: nullableFlag(false),
+});
+export type TwoFactorStatus = z.infer<typeof twoFactorStatusSchema>;
+
+export const twoFactorSetupSchema = z.object({
+  secret: z.string(),
+  otpauthUrl: z
+    .string()
+    .nullish()
+    .transform(value => value ?? ''),
+  qrSvg: z
+    .string()
+    .nullish()
+    .transform(value => value ?? ''),
+  qrDataUrl: z
+    .string()
+    .nullish()
+    .transform(value => value ?? ''),
+  expiresAt: z
+    .string()
+    .nullish()
+    .transform(value => value ?? ''),
+  replacement: nullableFlag(false),
+});
+export type TwoFactorSetup = z.infer<typeof twoFactorSetupSchema>;
+
+export const twoFactorRecoveryCodesSchema = z.object({
+  recoveryCodes: z
+    .array(z.string())
+    .nullish()
+    .transform(value => value ?? []),
+  enabled: z.boolean().optional(),
+});
+export type TwoFactorRecoveryCodes = z.infer<typeof twoFactorRecoveryCodesSchema>;
+
 export type LoginInput = z.infer<typeof loginInputSchema>;
 
 /**
@@ -127,16 +192,23 @@ export type SwitchRoleInput = z.infer<typeof switchRoleInputSchema>;
 
 export const authApi = {
   async login(input: LoginInput, options: ApiRequestOptions = {}): Promise<Session> {
-    return requestValidated<Session>(
-      {
-        method: 'POST',
-        url: '/auth/login',
-        data: input,
-        idempotencyKey: createIdempotencyKey(),
-        ...options,
-      },
-      sessionSchema,
-    );
+    const raw = await request<unknown>({
+      method: 'POST',
+      url: '/auth/login',
+      data: input,
+      idempotencyKey: createIdempotencyKey(),
+      ...options,
+    });
+    const challenge = loginChallengeSchema.safeParse(raw);
+    if (challenge.success) {
+      throw new TwoFactorChallengeError(
+        challenge.data.challengeToken,
+        challenge.data.email ?? input.identifier,
+        challenge.data.expiresAt,
+        challenge.data.message ?? undefined,
+      );
+    }
+    return sessionSchema.parse(raw);
   },
 
   async register(
@@ -217,6 +289,117 @@ export const authApi = {
   async me(options: ApiRequestOptions = {}): Promise<User> {
     return authApi.fetchProfile(options);
   },
+
+  async twoFactorStatus(options: ApiRequestOptions = {}): Promise<TwoFactorStatus> {
+    return requestValidated<TwoFactorStatus>(
+      { method: 'GET', url: '/auth/2fa/status', ...options },
+      twoFactorStatusSchema,
+    );
+  },
+
+  async setupTwoFactor(
+    input: {
+      currentPassword?: string;
+      existingCode?: string;
+      existingRecoveryCode?: string;
+    } = {},
+    options: ApiRequestOptions = {},
+  ): Promise<TwoFactorSetup> {
+    return requestValidated<TwoFactorSetup>(
+      {
+        method: 'POST',
+        url: '/auth/2fa/setup',
+        data: input,
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      twoFactorSetupSchema,
+    );
+  },
+
+  async confirmTwoFactor(
+    code: string,
+    options: ApiRequestOptions = {},
+  ): Promise<TwoFactorRecoveryCodes> {
+    return requestValidated<TwoFactorRecoveryCodes>(
+      {
+        method: 'POST',
+        url: '/auth/2fa/confirm',
+        data: { code },
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      twoFactorRecoveryCodesSchema,
+    );
+  },
+
+  async verifyTwoFactorChallenge(
+    input: { challengeToken: string; code?: string; recoveryCode?: string },
+    options: ApiRequestOptions = {},
+  ): Promise<Session> {
+    return requestValidated<Session>(
+      {
+        method: 'POST',
+        url: '/auth/2fa/verify',
+        data: input,
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      sessionSchema,
+    );
+  },
+
+  async replaceTwoFactor(
+    input: {
+      currentPassword?: string;
+      existingCode?: string;
+      existingRecoveryCode?: string;
+    },
+    options: ApiRequestOptions = {},
+  ): Promise<TwoFactorSetup> {
+    return requestValidated<TwoFactorSetup>(
+      {
+        method: 'POST',
+        url: '/auth/2fa/replace',
+        data: input,
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      twoFactorSetupSchema,
+    );
+  },
+
+  async disableTwoFactor(
+    input: { currentPassword?: string; code?: string; recoveryCode?: string },
+    options: ApiRequestOptions = {},
+  ): Promise<{ enabled: boolean }> {
+    return requestValidated<{ enabled: boolean }>(
+      {
+        method: 'POST',
+        url: '/auth/2fa/disable',
+        data: input,
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      z.object({ enabled: nullableFlag(false) }),
+    );
+  },
+
+  async regenerateRecoveryCodes(
+    input: { currentPassword?: string; code?: string; recoveryCode?: string },
+    options: ApiRequestOptions = {},
+  ): Promise<TwoFactorRecoveryCodes> {
+    return requestValidated<TwoFactorRecoveryCodes>(
+      {
+        method: 'POST',
+        url: '/auth/2fa/recovery-codes/regenerate',
+        data: input,
+        idempotencyKey: createIdempotencyKey(),
+        ...options,
+      },
+      twoFactorRecoveryCodesSchema,
+    );
+  },
 };
 
 /** Endpoints the customer registration flow uses, mirroring the live API. */
@@ -240,6 +423,7 @@ export const verifyAndSetPinSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   phone: z.string().optional(),
+  referralCode: z.string().optional(),
 });
 
 export const resetPinSchema = z.object({

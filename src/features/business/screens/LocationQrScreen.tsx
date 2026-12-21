@@ -26,6 +26,7 @@ import {
 import { BusinessQrFrame } from '@features/business/components/BusinessPosPrimitives';
 import { qrSubTabIcon, qrSubTabs } from '@features/business/data/businessGrowthData';
 import type { LocationQrView, QrCodeCard } from '@features/business/utils/qrMappers';
+import { QrAnalyticsSummary } from '@features/business/components/QrAnalyticsSummary';
 
 const copy = strings.locationQr;
 
@@ -218,6 +219,7 @@ export function LocationQrScreen({
                   onShare={() => onShare?.(code)}
                   onPrint={() => onPrintSheet?.(code.branchId)}
                 />
+                <QrAnalyticsSummary qrType={code.analyticsType} qrId={code.analyticsId} />
               </View>
             ))}
 
@@ -258,6 +260,10 @@ export function LocationQrScreen({
                   onView={() => setTag(point)}
                   onShare={() => onShare?.(point)}
                   onPrint={() => onPrintSheet?.(point.branchId)}
+                />
+                <QrAnalyticsSummary
+                  qrType={point.analyticsType}
+                  qrId={point.analyticsId}
                 />
               </View>
             ))}

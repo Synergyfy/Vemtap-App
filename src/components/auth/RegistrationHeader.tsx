@@ -28,6 +28,7 @@ export interface RegistrationHeaderProps {
   largeTitle?: boolean;
   compactTitle?: boolean;
   progress?: { activeIndex: number; total: number };
+  rightSlot?: React.ReactNode;
 }
 
 /** Fixed chrome header from customer_registration_step_* HTML (back · title · avatar).
@@ -45,6 +46,7 @@ export function RegistrationHeader({
   largeTitle = false,
   compactTitle = false,
   progress,
+  rightSlot,
 }: RegistrationHeaderProps) {
   const display = useCurrentUserDisplay();
   // Only a signed-in user has an avatar to show. On sign-in, sign-up and OTP
@@ -91,6 +93,7 @@ export function RegistrationHeader({
         </VemtapText>
       </View>
       <View className="shrink-0 flex-row items-center justify-end gap-1">
+        {rightSlot ?? null}
         {helpLabel ? (
           <Pressable
             accessibilityRole="button"

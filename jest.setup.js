@@ -339,6 +339,36 @@ jest.mock('expo-linear-gradient', () => {
   return { LinearGradient };
 });
 
+jest.mock('expo-camera', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+
+  const CameraView = ({ children, ...props }) =>
+    React.createElement(View, { testID: 'expo-camera-view', ...props }, children);
+  CameraView.displayName = 'CameraViewMock';
+
+  const granted = {
+    status: 'granted',
+    granted: true,
+    canAskAgain: true,
+    expires: 'never',
+  };
+  return {
+    CameraView,
+    useCameraPermissions: jest.fn(() => [
+      granted,
+      jest.fn(async () => granted),
+      jest.fn(async () => granted),
+    ]),
+    scanFromURLAsync: jest.fn(async () => []),
+    Camera: {
+      getCameraPermissionsAsync: jest.fn(async () => granted),
+      requestCameraPermissionsAsync: jest.fn(async () => granted),
+      scanFromURLAsync: jest.fn(async () => []),
+    },
+  };
+});
+
 jest.mock('expo-image-picker', () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(async () => ({
     status: 'granted',

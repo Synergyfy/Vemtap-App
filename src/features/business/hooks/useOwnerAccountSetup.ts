@@ -25,8 +25,20 @@ export function useRegisterOwnerAccount() {
   const setCredentials = useBusinessOnboardingStore(state => state.setCredentials);
 
   const register = useCallback(
-    async ({ email, password }: { email: string; password: string }) => {
-      const session = await registerOwner.mutateAsync({ email, password });
+    async ({
+      email,
+      password,
+      referralCode,
+    }: {
+      email: string;
+      password: string;
+      referralCode?: string;
+    }) => {
+      const session = await registerOwner.mutateAsync({
+        email,
+        password,
+        ...(referralCode?.trim() ? { referralCode: referralCode.trim() } : {}),
+      });
       // The persisted draft no longer needs the password once the account exists.
       setCredentials({ password: undefined });
       return session;

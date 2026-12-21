@@ -63,6 +63,36 @@ export function useLogin() {
   return mutation;
 }
 
+export function useVerifyTwoFactorChallenge() {
+  const queryClient = useQueryClient();
+  const setSession = useAuthStore(state => state.setSession);
+
+  return useMutation<
+    Session,
+    Error,
+    { challengeToken: string; code?: string; recoveryCode?: string }
+  >({
+    mutationFn: async input => {
+      const session = await authApi.verifyTwoFactorChallenge(input);
+      await setTokenPair({ accessToken: session.access_token });
+      useAuthStore.getState().setTokenRole(session.user.role ?? null);
+      return session;
+    },
+    onSuccess: session => {
+      setSession(session);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      logger.info('auth', '2FA verification succeeded', {
+        user: session.user.uniqueCode,
+      });
+      reconcileActiveMode(session).catch(error =>
+        logger.warn('auth', 'Active-mode reconciliation failed', {
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    },
+  });
+}
+
 export function useBootstrapSession() {
   const markUnauthenticated = useAuthStore(state => state.markUnauthenticated);
 
